@@ -20,17 +20,9 @@ Script: agile-status/hook/agile-status-reminder.sh in this repo. Copy it into th
 
 It prints one line when AGILE-CODE-STATUS.md is missing or older than three days, and nothing otherwise. It finds the report in ~/Library/CloudStorage/GoogleDrive-*/My Drive/agile/ first, then falls back to ~/projects/agile-site/.
 
-Pick one of the two ways below, depending on whether ops/bin/session-start.sh is still in use. Check that by reading /Users/mikewojciak/.claude/settings.json.
+Pick one of the two ways below. Way B is recommended, and here is why. The December 6 instructions said to add to ops/bin/session-start.sh if it is still in use. But the Claude Code hooks documentation (https://code.claude.com/docs/en/hooks.md, checked December 6) says plain text printed by a SessionStart hook is added to Claude's context, and it does not say that text is shown to the user. A separate hook that prints JSON with a "systemMessage" field is the documented way to show a warning to the user. So Way A may never put the line on Mike's screen. Way B adds one new hook entry and leaves every existing hook and guard untouched.
 
-Way A, preferred if session-start.sh is still wired and prints plain text. Add this line near the end of session-start.sh, before any final `exit`, and change nothing else in that file:
-
-```bash
-"$HOME/projects/agile-site/ops/bin/agile-status-reminder.sh" --plain || true
-```
-
-If session-start.sh prints JSON rather than plain text, use Way B instead, because a plain line mixed into JSON would break it.
-
-Way B, a new small hook of its own. In /Users/mikewojciak/.claude/settings.json, add one more entry to the existing "SessionStart" list. Leave every entry that is already there exactly as it is:
+Way B, recommended: a new small hook of its own. In /Users/mikewojciak/.claude/settings.json, add one more entry to the existing "SessionStart" list. Leave every entry that is already there exactly as it is. No "matcher" is needed; leaving it out matches every session start.
 
 ```json
 {
@@ -44,6 +36,16 @@ Way B, a new small hook of its own. In /Users/mikewojciak/.claude/settings.json,
 ```
 
 If there is no "SessionStart" list yet, create `"SessionStart": [ <the entry above> ]` inside "hooks".
+
+Way A, only if Mike prefers keeping everything in session-start.sh. Use it only if that script prints plain text, not JSON. Add this line near the end, before any final `exit`, and change nothing else in that file:
+
+```bash
+"$HOME/projects/agile-site/ops/bin/agile-status-reminder.sh" --plain || true
+```
+
+With Way A the line reaches Claude, not necessarily Mike's screen, so after installing, start a new session with a stale test file and see whether Mike actually sees it.
+
+After either way: start a new Claude Code session and confirm the line appears when the report is stale, then confirm nothing appears when it is fresh.
 
 ## 3. Test the reminder on the Mac with test copies, never the real report
 
